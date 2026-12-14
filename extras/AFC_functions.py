@@ -22,6 +22,19 @@ from datetime import datetime
 from pathlib import Path
 
 from typing import TYPE_CHECKING, Union, Optional, Any, List
+from functools import lru_cache
+
+
+@lru_cache(maxsize=256)
+def _hex_convert(tmp):
+    """
+    "r,g,b[,w]" LED string (0.0-1.0) to "#rrggbb". Pure, and called for
+    every lane on every status query, so the few distinct LED colours are
+    converted once.
+    """
+    led = tmp.split(',')
+    rgb = [int(255 * float(v)) if float(v) > 0 else 0 for v in led[:3]]
+    return '#{:02x}{:02x}{:02x}'.format(*rgb)
 
 if TYPE_CHECKING:
     from configfile import ConfigWrapper
@@ -996,21 +1009,7 @@ class afcFunction:
         return new_value
 
     def HexConvert(self,tmp):
-        led=tmp.split(',')
-        if float(led[0])>0:
-            led[0]=int(255*float(led[0]))
-        else:
-            led[0]=0
-        if float(led[1])>0:
-            led[1]=int(255*float(led[1]))
-        else:
-            led[1]=0
-        if float(led[2])>0:
-            led[2]=int(255*float(led[2]))
-        else:
-            led[2]=0
-
-        return '#{:02x}{:02x}{:02x}'.format(*led)
+        return _hex_convert(tmp)
 
     def HexToLedString(self, led_value):
         """
